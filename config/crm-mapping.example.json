@@ -1,0 +1,26 @@
+{
+  "zendesk": {
+    "groups": {
+      "Finance": null,
+      "Refunds": null,
+      "Support N1": null,
+      "Support N2": null,
+      "Product": null,
+      "Triage (humain)": null
+    }
+  },
+  "hubspot": {
+    "newStageId": "1",
+    "owners": {
+      "Finance": null,
+      "Refunds": null,
+      "Support N1": null,
+      "Support N2": null,
+      "Product": null,
+      "Triage (humain)": null
+    },
+    "priorities": { "low": "LOW", "normal": "MEDIUM", "high": "HIGH", "urgent": "URGENT" },
+    "tierProperty": "customer_tier",
+    "healthScoreProperty": "health_score"
+  }
+}

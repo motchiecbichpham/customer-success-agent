@@ -1,0 +1,65 @@
+{
+  "_about": "Fake answers of the nodes that call outside services (CRM, AI, Supabase, Slack). Used to test the workflow without credentials. Key = node name, value = the items that node returns.",
+
+  "zendesk_vip_urgent": {
+    "_expect": "VIP + angry: answer found in the docs but NOT sent, private note for the team, Slack alert",
+    "Zendesk Webhook": [{ "body": { "ticket_id": 1002 } }],
+    "Zendesk: get ticket": [{
+      "ticket": { "id": 1002, "subject": "URGENT : la synchronisation API est bloquée", "description": "Bonjour, depuis ce matin la synchronisation API renvoie une erreur 429 et notre production est bloquée. C'est inacceptable !", "requester_id": 501, "via": { "channel": "email" } },
+      "users": [{ "id": 501, "name": "Claire Dubois", "email": "claire@maison-dubois.fr", "organization_id": 9001, "tags": [], "user_fields": { "health_score": 82 } }],
+      "organizations": [{ "id": 9001, "name": "Maison Dubois", "tags": ["vip"] }]
+    }],
+    "Classify Ticket": [{ "output": { "category": "technical", "priority": "urgent", "language": "fr", "sentiment": "negative", "sensitiveAction": "none", "confidence": 0.92, "summary": "API sync returns error 429 and blocks the customer's production." } }],
+    "Embed question": [{ "embedding": { "values": [0.01, 0.02, 0.03] } }],
+    "Search Docs": [
+      { "doc_name": "Guide API.pdf", "page": 4, "chunk_index": 2, "similarity": 0.78, "content": "L'erreur 429 signifie que la limite de 100 requêtes par minute est dépassée. La synchronisation reprend automatiquement après une minute." },
+      { "doc_name": "Guide API.pdf", "page": 5, "chunk_index": 3, "similarity": 0.61, "content": "Les webhooks envoient un événement à votre URL à chaque modification." }
+    ],
+    "Answers from docs": [{ "output": { "answerable": true, "answer": "Bonjour Claire, l'erreur 429 indique que la limite de 100 requêtes par minute est dépassée. La synchronisation reprend automatiquement après une minute ; pour éviter le blocage, espacez les appels ou utilisez les webhooks.", "sources": [{ "doc": "Guide API.pdf", "page": 4 }], "confidence": 0.88, "missing_info": "" } }],
+    "Zendesk: update ticket": [{ "ticket": { "id": 1002 } }],
+    "Slack Alert": [{ "data": "ok" }],
+    "Save knowledge gap": [{}]
+  },
+
+  "hubspot_simple_question": {
+    "_expect": "standard customer, simple question answered by the docs: reply written on the ticket (note to send), no alert",
+    "HubSpot Webhook": [{ "body": [{ "objectId": 7001, "portalId": 146000000, "subscriptionType": "ticket.creation" }] }],
+    "HubSpot: get ticket": [{ "id": "7001", "properties": { "subject": "Mot de passe oublié", "content": "Bonjour, je n'arrive plus à me connecter, comment réinitialiser mon mot de passe ? Merci", "source_type": "FORM" }, "associations": { "contacts": { "results": [{ "id": "3001", "type": "ticket_to_contact" }] } } }],
+    "HubSpot: get contact": [{ "id": "3001", "properties": { "email": "paul@atelier-martin.fr", "firstname": "Paul", "lastname": "Martin", "company": "Atelier Martin", "customer_tier": "standard", "health_score": "75" } }],
+    "Classify Ticket": [{ "output": { "category": "account", "priority": "normal", "language": "fr", "sentiment": "neutral", "sensitiveAction": "none", "confidence": 0.9, "summary": "Customer forgot their password and asks how to reset it." } }],
+    "Embed question": [{ "embedding": { "values": [0.01, 0.02, 0.03] } }],
+    "Search Docs": [{ "doc_name": "Guide utilisateur.pdf", "page": 2, "chunk_index": 1, "similarity": 0.81, "content": "Pour réinitialiser votre mot de passe, cliquez sur « Mot de passe oublié » sur la page de connexion. Le lien est valable 30 minutes." }],
+    "Answers from docs": [{ "output": { "answerable": true, "answer": "Bonjour Paul, cliquez sur « Mot de passe oublié » sur la page de connexion et saisissez votre e-mail : vous recevrez un lien valable 30 minutes.", "sources": [{ "doc": "Guide utilisateur.pdf", "page": 2 }], "confidence": 0.9, "missing_info": "" } }],
+    "HubSpot: update ticket": [{ "id": "7001" }],
+    "HubSpot: add note": [{ "id": "88001" }],
+    "Slack Alert": [{ "data": "ok" }],
+    "Save knowledge gap": [{}]
+  },
+
+  "zendesk_knowledge_gap": {
+    "_expect": "question the docs cannot answer: private note, saved as a knowledge gap, no alert",
+    "Zendesk Webhook": [{ "body": { "ticket_id": 1004 } }],
+    "Zendesk: get ticket": [{
+      "ticket": { "id": 1004, "subject": "Export vers Excel ?", "description": "Bonjour, est-il possible d'exporter les rapports au format Excel ? Merci", "requester_id": 502, "via": { "channel": "web" } },
+      "users": [{ "id": 502, "name": "Paul Martin", "email": "paul@atelier-martin.fr", "tags": [], "user_fields": {} }],
+      "organizations": []
+    }],
+    "Classify Ticket": [{ "output": { "category": "feature_request", "priority": "low", "language": "fr", "sentiment": "positive", "sensitiveAction": "none", "confidence": 0.85, "summary": "Customer asks whether reports can be exported to Excel." } }],
+    "Embed question": [{ "embedding": { "values": [0.01, 0.02, 0.03] } }],
+    "Search Docs": [{ "doc_name": "Guide utilisateur.pdf", "page": 7, "chunk_index": 4, "similarity": 0.32, "content": "Les factures sont disponibles en PDF dans Paramètres > Facturation." }],
+    "Answers from docs": [{ "output": { "answerable": false, "answer": "", "sources": [], "confidence": 0.2, "missing_info": "Nothing in the documents about exporting reports to Excel." } }],
+    "Zendesk: update ticket": [{ "ticket": { "id": 1004 } }],
+    "Slack Alert": [{ "data": "ok" }],
+    "Save knowledge gap": [{}]
+  },
+
+  "docs_indexing": {
+    "_expect": "one PDF of two pages -> chunks with embeddings saved, old chunks deleted",
+    "Find pdf": [{ "id": "file-1", "name": "Guide API.pdf" }],
+    "Download PDF": [{ "id": "file-1", "name": "Guide API.pdf" }],
+    "Extract from File": [{ "text": ["Erreur 429 : limite de requêtes\n\nL'erreur 429 signifie que la limite de 100 requêtes par minute est dépassée. La synchronisation reprend automatiquement après une minute.", "Webhooks\n\nLes webhooks envoient un événement à votre URL à chaque modification. Configurez-les dans Paramètres > Développeurs."] }],
+    "Embed": { "_each": { "embedding": { "values": "__1536__" } } },
+    "Save chunks": { "_each": {} },
+    "Delete old chunk": { "_each": {} }
+  }
+}

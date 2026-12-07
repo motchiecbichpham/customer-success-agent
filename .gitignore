@@ -1,0 +1,11 @@
+node_modules/
+.data/
+.env
+n8n/.test/
+dist/
+config/crm-mapping.json
+*.lock
+*.tmp
+*.log
+coverage/
+.DS_Store

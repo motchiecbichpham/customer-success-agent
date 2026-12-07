@@ -1,0 +1,32 @@
+[
+  {
+    "id": "T-1001",
+    "customerId": "C002",
+    "subject": "Mot de passe oublié",
+    "body": "Bonjour, je n'arrive plus à me connecter, comment réinitialiser mon mot de passe ? Merci"
+  },
+  {
+    "id": "T-1002",
+    "customerId": "C001",
+    "subject": "URGENT : la synchronisation API est bloquée",
+    "body": "Bonjour, depuis ce matin la synchronisation API renvoie une erreur 429 et notre production est bloquée. C'est inacceptable !"
+  },
+  {
+    "id": "T-1003",
+    "customerId": "C003",
+    "subject": "Refund for double invoice",
+    "body": "Hello, we were charged twice on our last invoice. I want a refund. This is terrible."
+  },
+  {
+    "id": "T-1004",
+    "customerId": "C002",
+    "subject": "Export vers Excel ?",
+    "body": "Bonjour, est-il possible d'exporter les rapports au format Excel ? Merci"
+  },
+  {
+    "id": "T-1005",
+    "customerId": "C004",
+    "subject": "Résilier notre contrat",
+    "body": "Bonjour, nous sommes déçus du service et nous voulons résilier notre contrat à la fin du mois."
+  }
+]

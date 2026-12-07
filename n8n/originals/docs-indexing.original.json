@@ -1,0 +1,326 @@
+{
+  "name": "pdf",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a4069418-62f5-4a2e-a0e5-48d52cd741ff",
+      "name": "Index all",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -176,
+        -128
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "searchMethod": "query",
+        "returnAll": true,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "118dVVrXMxexRFKByFKSWzpG0mtkf0ByT",
+            "mode": "list",
+            "cachedResultName": "knowledge-base",
+            "cachedResultUrl": "https://drive.google.com/drive/folders/118dVVrXMxexRFKByFKSWzpG0mtkf0ByT"
+          }
+        },
+        "options": {}
+      },
+      "id": "093ab882-ca70-4175-b2b0-23eb397ca050",
+      "name": "Find pdf",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        48,
+        -96
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "V6ONQEBOO8ROyWZD",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "f4192a03-03f1-4c88-bcfa-b94b6f20690c",
+      "name": "Download PDF",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        272,
+        -96
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "V6ONQEBOO8ROyWZD",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {
+          "joinPages": false
+        }
+      },
+      "id": "5a93dac3-3794-41d6-b7c4-0cf7f0397f9c",
+      "name": "Extract from File",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        496,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ content: { parts: [{ text: $json.doc_name + '\\n' + $json.content }] }, taskType: 'RETRIEVAL_DOCUMENT', outputDimensionality: 1536 }) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 800
+            }
+          }
+        }
+      },
+      "id": "d4784f89-2985-4927-ad05-0860ae7dc181",
+      "name": "Embed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        944,
+        -96
+      ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Lc7zK4Q19NLcbgH3",
+          "name": "Gemini (embeddings)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://akibuktcwmkcecidfqev.supabase.co/rest/v1/product_docs?on_conflict=doc_id,chunk_index",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "resolution=merge-duplicates,return=minimal"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "cf33728f-65c3-4717-9018-bcb7f529d0cd",
+      "name": "Save chunks",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1552,
+        -112
+      ],
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "MuIM4uOCe8PUHeq8",
+          "name": "Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const docs = {};\nfor (const it of $input.all()) {\n  const d = docs[it.json.doc_id] ||= { doc_id: it.json.doc_id, doc_name: it.json.doc_name, total_chunks: 0 };\n  d.total_chunks++;\n}\nreturn Object.values(docs).map(d => ({ json: d }));"
+      },
+      "id": "c5f4889b-2d84-4f85-bcbb-5c68e873d88b",
+      "name": "Doc summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "method": "DELETE",
+        "url": "=https://akibuktcwmkcecidfqev.supabase.co/rest/v1/product_docs?doc_id=eq.{{ $json.doc_id }}&chunk_index=gte.{{ $json.total_chunks }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {}
+      },
+      "id": "447e7b7e-21c3-4b47-85c3-d61dbb16b6a6",
+      "name": "Delete old chunk",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1184,
+        176
+      ],
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "MuIM4uOCe8PUHeq8",
+          "name": "Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const c = $('Chunk Text').item.json;\nconst embedding =\n  ($json.embedding && $json.embedding.values) ||\n  ($json.data && $json.data[0] && $json.data[0].embedding);\nif (!Array.isArray(embedding)) throw new Error(`No embedding for ${c.doc_name} chunk ${c.chunk_index}`);\nif (embedding.length !== 1536) throw new Error(`Embedding has ${embedding.length} numbers, expected 1536. Check outputDimensionality in the Embed node.`);\nreturn { json: {\n  doc_id: c.doc_id, doc_name: c.doc_name, page: c.page,\n  chunk_index: c.chunk_index, content: c.content, embedding,\n}};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        -96
+      ],
+      "id": "3413b690-d6da-4b68-b6d9-a1398cadb0d1",
+      "name": "Doc Row"
+    },
+    {
+      "parameters": {
+        "jsCode": "const SIZE = 1200, OVERLAP = 200;\nconst files = $('Download PDF').all();\nconst out = [];\n\n$input.all().forEach((it, i) => {\n  const f = (files[i] || {}).json || {};\n  const doc_id = f.id || it.json.id || `doc-${i}`;\n  const doc_name = f.name || it.json.name || 'Product document';\n  const raw = it.json.text;\n  const pages = Array.isArray(raw) ? raw : String(raw || '').split('\\f');\n\n  let chunk_index = 0;\n  pages.forEach((pageText, p) => {\n    const paras = String(pageText || '')\n      .replace(/[ \\t]+/g, ' ')\n      .split(/\\n\\s*\\n/)\n      .map(s => s.replace(/\\s*\\n\\s*/g, ' ').trim())\n      .filter(s => s.length > 20);\n\n    const pieces = [];\n    for (const para of paras) {\n      let rest = para;\n      while (rest.length > SIZE - OVERLAP) {\n        let cut = rest.lastIndexOf(' ', SIZE - OVERLAP);\n        if (cut < (SIZE - OVERLAP) / 2) cut = SIZE - OVERLAP;\n        pieces.push(rest.slice(0, cut).trim());\n        rest = rest.slice(cut).trim();\n      }\n      if (rest) pieces.push(rest);\n    }\n\n    let buf = '', fresh = false;\n    const flush = () => {\n      if (fresh && buf.trim().length >= 50) {\n        out.push({ json: { doc_id, doc_name, page: p + 1, chunk_index: chunk_index++, content: buf.trim() } });\n      }\n      buf = buf.slice(-OVERLAP);\n      fresh = false;\n    };\n    for (const pc of pieces) {\n      if (fresh && buf.length + 1 + pc.length > SIZE) flush();\n      buf += (buf ? ' ' : '') + pc;\n      fresh = true;\n    }\n    flush();\n  });\n});\nreturn out;"
+      },
+      "id": "01b59412-eade-47f1-9480-546fd2e413ec",
+      "name": "Chunk Text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        -96
+      ]
+    }
+  ],
+  "connections": {
+    "Index all": {
+      "main": [
+        [
+          {
+            "node": "Find pdf",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find pdf": {
+      "main": [
+        [
+          {
+            "node": "Download PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download PDF": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Chunk Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embed": {
+      "main": [
+        [
+          {
+            "node": "Doc Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doc summary": {
+      "main": [
+        [
+          {
+            "node": "Delete old chunk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doc Row": {
+      "main": [
+        [
+          {
+            "node": "Save chunks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chunk Text": {
+      "main": [
+        [
+          {
+            "node": "Embed",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Doc summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "pinData": {},
+  "triggerCount": 0,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

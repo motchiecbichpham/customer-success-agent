@@ -1,0 +1,6 @@
+[
+  { "id": "C001", "name": "Maison Dubois", "tier": "vip", "healthScore": 82 },
+  { "id": "C002", "name": "Atelier Martin", "tier": "standard", "healthScore": 75 },
+  { "id": "C003", "name": "Nordic Retail", "tier": "standard", "healthScore": 30 },
+  { "id": "C004", "name": "Groupe Lefèvre", "tier": "vip", "healthScore": 35 }
+]

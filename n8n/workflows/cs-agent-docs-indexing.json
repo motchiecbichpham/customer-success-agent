@@ -1,0 +1,369 @@
+{
+  "id": "csAgentDocsIdxV2",
+  "name": "CS Agent · Indexation docs Drive → Supabase (v2)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "950f2b2e-ea76-2329-159c-22a86001f701",
+      "name": "Index all",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -176,
+        -128
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "searchMethod": "query",
+        "returnAll": true,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "118dVVrXMxexRFKByFKSWzpG0mtkf0ByT",
+            "mode": "list",
+            "cachedResultName": "knowledge-base",
+            "cachedResultUrl": "https://drive.google.com/drive/folders/118dVVrXMxexRFKByFKSWzpG0mtkf0ByT"
+          }
+        },
+        "options": {}
+      },
+      "id": "c28a27f7-6aa7-900d-87f9-c1b971309e19",
+      "name": "Find pdf",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        48,
+        -96
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "csAgentGDrive001",
+          "name": "CS Agent · Google Drive"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "24d33647-bdab-40d0-2d1d-37dc91452c60",
+      "name": "Download PDF",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        272,
+        -96
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "csAgentGDrive001",
+          "name": "CS Agent · Google Drive"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {
+          "joinPages": false
+        }
+      },
+      "id": "6d28c8e2-f4c2-373e-f650-9575cb8879ef",
+      "name": "Extract from File",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        496,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ content: { parts: [{ text: $json.doc_name + '\\n' + $json.content }] }, taskType: 'RETRIEVAL_DOCUMENT', outputDimensionality: 1536 }) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 800
+            }
+          }
+        }
+      },
+      "id": "7e0a397c-ae03-077a-e4ef-6bb10040176a",
+      "name": "Embed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        944,
+        -96
+      ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "csAgentGemini001",
+          "name": "CS Agent · Gemini embeddings"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://akibuktcwmkcecidfqev.supabase.co/rest/v1/product_docs?on_conflict=doc_id,chunk_index",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "resolution=merge-duplicates,return=minimal"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "ea9c0fe2-5c27-1280-c832-ed52ec8370ee",
+      "name": "Save chunks",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1552,
+        -112
+      ],
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "csAgentSupabase1",
+          "name": "CS Agent · Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const docs = {};\nfor (const it of $input.all()) {\n  const d = docs[it.json.doc_id] ||= { doc_id: it.json.doc_id, doc_name: it.json.doc_name, total_chunks: 0 };\n  d.total_chunks++;\n}\nreturn Object.values(docs).map(d => ({ json: d }));"
+      },
+      "id": "21cd0c21-865d-bdc3-9253-cbd75af4a361",
+      "name": "Doc summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "method": "DELETE",
+        "url": "=https://akibuktcwmkcecidfqev.supabase.co/rest/v1/product_docs?doc_id=eq.{{ $json.doc_id }}&chunk_index=gte.{{ $json.total_chunks }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {}
+      },
+      "id": "6b92ab13-5340-79bf-707d-f121d43bd07d",
+      "name": "Delete old chunk",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1184,
+        176
+      ],
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "csAgentSupabase1",
+          "name": "CS Agent · Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const c = $('Chunk Text').item.json;\nconst embedding =\n  ($json.embedding && $json.embedding.values) ||\n  ($json.data && $json.data[0] && $json.data[0].embedding);\nif (!Array.isArray(embedding)) throw new Error(`No embedding for ${c.doc_name} chunk ${c.chunk_index}`);\nif (embedding.length !== 1536) throw new Error(`Embedding has ${embedding.length} numbers, expected 1536. Check outputDimensionality in the Embed node.`);\nreturn { json: {\n  doc_id: c.doc_id, doc_name: c.doc_name, page: c.page,\n  chunk_index: c.chunk_index, content: c.content, embedding,\n}};",
+        "mode": "runOnceForEachItem"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        -96
+      ],
+      "id": "7c4aedda-cba7-e379-31b6-cf9c3a62522b",
+      "name": "Doc Row"
+    },
+    {
+      "parameters": {
+        "jsCode": "const SIZE = 1200, OVERLAP = 200;\nconst files = $('Download PDF').all();\nconst out = [];\n\n$input.all().forEach((it, i) => {\n  const f = (files[i] || {}).json || {};\n  const doc_id = f.id || it.json.id || `doc-${i}`;\n  const doc_name = f.name || it.json.name || 'Product document';\n  const raw = it.json.text;\n  const pages = Array.isArray(raw) ? raw : String(raw || '').split('\\f');\n\n  let chunk_index = 0;\n  pages.forEach((pageText, p) => {\n    const paras = String(pageText || '')\n      .replace(/[ \\t]+/g, ' ')\n      .split(/\\n\\s*\\n/)\n      .map(s => s.replace(/\\s*\\n\\s*/g, ' ').trim())\n      .filter(s => s.length > 20);\n\n    const pieces = [];\n    for (const para of paras) {\n      let rest = para;\n      while (rest.length > SIZE - OVERLAP) {\n        let cut = rest.lastIndexOf(' ', SIZE - OVERLAP);\n        if (cut < (SIZE - OVERLAP) / 2) cut = SIZE - OVERLAP;\n        pieces.push(rest.slice(0, cut).trim());\n        rest = rest.slice(cut).trim();\n      }\n      if (rest) pieces.push(rest);\n    }\n\n    let buf = '', fresh = false;\n    const flush = () => {\n      if (fresh && buf.trim().length >= 50) {\n        out.push({ json: { doc_id, doc_name, page: p + 1, chunk_index: chunk_index++, content: buf.trim() } });\n      }\n      buf = buf.slice(-OVERLAP);\n      fresh = false;\n    };\n    for (const pc of pieces) {\n      if (fresh && buf.length + 1 + pc.length > SIZE) flush();\n      buf += (buf ? ' ' : '') + pc;\n      fresh = true;\n    }\n    flush();\n  });\n});\nreturn out;"
+      },
+      "id": "342182ea-420f-394c-3af9-cbba78edcc61",
+      "name": "Chunk Text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        -96
+      ]
+    },
+    {
+      "id": "9ae7df17-9381-68ff-9d38-a3dcda7dbc95",
+      "name": "Every night (re-index)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -176,
+        80
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "62b07a4e-7ea0-3448-9405-5050e0111ee7",
+      "name": "Note: docs",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        -420
+      ],
+      "parameters": {
+        "content": "## 📄 Documentation → Supabase (RAG index)\nGoogle Drive folder *knowledge-base* → PDF text → chunks (~1,200 chars, page kept) → Gemini embeddings (1536) → Supabase `product_docs`.\nOld chunks of a document are deleted, so a shorter new version leaves no leftovers.\n**Re-indexing is automatic every night at 2:00** (or click *Index all*).",
+        "width": 900,
+        "height": 260,
+        "color": 4
+      }
+    }
+  ],
+  "connections": {
+    "Index all": {
+      "main": [
+        [
+          {
+            "node": "Find pdf",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find pdf": {
+      "main": [
+        [
+          {
+            "node": "Download PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download PDF": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Chunk Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embed": {
+      "main": [
+        [
+          {
+            "node": "Doc Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doc summary": {
+      "main": [
+        [
+          {
+            "node": "Delete old chunk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doc Row": {
+      "main": [
+        [
+          {
+            "node": "Save chunks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chunk Text": {
+      "main": [
+        [
+          {
+            "node": "Embed",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Doc summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every night (re-index)": {
+      "main": [
+        [
+          {
+            "node": "Find pdf",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}

@@ -1,0 +1,260 @@
+<mxfile host="drawio" type="device">
+<diagram id="architecture" name="Architecture">
+<mxGraphModel dx="1400" dy="1136" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="1136" math="0" shadow="0">
+<root>
+<mxCell id="0"/>
+<mxCell id="1" parent="0"/>
+<mxCell id="title" value="AI Customer Success Agent — Architecture" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=20;fontColor=#000000;fontStyle=1;" vertex="1" parent="1">
+<mxGeometry x="20" y="14" width="1000" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="subtitle" value="Every failure or doubt ends in human review: a ticket is never lost, never answered twice, and no sensitive action leaves without a person." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=12;fontColor=#333333;" vertex="1" parent="1">
+<mxGeometry x="20" y="46" width="1100" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="ingest" value="① Ingestion" style="swimlane;whiteSpace=wrap;html=1;startSize=26;fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#ffffff;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+<mxGeometry x="20" y="90" width="860" height="130" as="geometry"/>
+</mxCell>
+<mxCell id="zendesk" value="&lt;b style=&quot;font-size:12px&quot;&gt;Zendesk&lt;/b&gt;&lt;br&gt;tickets API (OAuth)" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;verticalAlign=middle;" vertex="1" parent="ingest">
+<mxGeometry x="20" y="34" width="160" height="40" as="geometry"/>
+</mxCell>
+<mxCell id="hubspot" value="&lt;b style=&quot;font-size:12px&quot;&gt;HubSpot&lt;/b&gt;&lt;br&gt;tickets API (token)" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;verticalAlign=middle;" vertex="1" parent="ingest">
+<mxGeometry x="20" y="82" width="160" height="40" as="geometry"/>
+</mxCell>
+<mxCell id="worker" value="&lt;b style=&quot;font-size:12px&quot;&gt;Worker · npm run worker&lt;/b&gt;&lt;br&gt;polls every 60 s, ≤ 20 tickets&lt;br&gt;backs off a failing CRM" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;verticalAlign=middle;" vertex="1" parent="ingest">
+<mxGeometry x="270" y="38" width="220" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="n8n" value="&lt;b style=&quot;font-size:12px&quot;&gt;n8n workflows&lt;/b&gt;&lt;br&gt;webhooks from both CRMs&lt;br&gt;Code nodes bundle src/n8n/shared.ts" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;verticalAlign=middle;" vertex="1" parent="ingest">
+<mxGeometry x="570" y="38" width="270" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="input" value="② Input security · src/security/ — outside text is data, never instructions" style="swimlane;whiteSpace=wrap;html=1;startSize=26;fillColor=#f8cecc;strokeColor=#b85450;swimlaneFillColor=#ffffff;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+<mxGeometry x="20" y="254" width="860" height="120" as="geometry"/>
+</mxCell>
+<mxCell id="in0" value="&lt;b style=&quot;font-size:12px&quot;&gt;Mask secrets&lt;/b&gt;&lt;br&gt;redactSecrets(): passwords,&lt;br&gt;cards, API keys, IBANs" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;verticalAlign=middle;" vertex="1" parent="input">
+<mxGeometry x="10" y="38" width="195" height="68" as="geometry"/>
+</mxCell>
+<mxCell id="in1" value="&lt;b style=&quot;font-size:12px&quot;&gt;Clean text&lt;/b&gt;&lt;br&gt;cleanText(): invisible, bidi&lt;br&gt;and control characters" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;verticalAlign=middle;" vertex="1" parent="input">
+<mxGeometry x="225" y="38" width="195" height="68" as="geometry"/>
+</mxCell>
+<mxCell id="in2" value="&lt;b style=&quot;font-size:12px&quot;&gt;Detect prompt injection&lt;/b&gt;&lt;br&gt;detectInjection(): “ignore&lt;br&gt;rules”, fake SYSTEM: → review" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;verticalAlign=middle;" vertex="1" parent="input">
+<mxGeometry x="440" y="38" width="195" height="68" as="geometry"/>
+</mxCell>
+<mxCell id="in3" value="&lt;b style=&quot;font-size:12px&quot;&gt;Size limit&lt;/b&gt;&lt;br&gt;&amp;gt; 20,000 characters:&lt;br&gt;truncated, sent to review" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;verticalAlign=middle;" vertex="1" parent="input">
+<mxGeometry x="655" y="38" width="195" height="68" as="geometry"/>
+</mxCell>
+<mxCell id="pipe" value="③ Agent pipeline · handleTicket() in src/agent.ts — one file per step in src/steps/" style="swimlane;whiteSpace=wrap;html=1;startSize=26;fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#ffffff;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+<mxGeometry x="20" y="408" width="860" height="170" as="geometry"/>
+</mxCell>
+<mxCell id="s1" value="&lt;b style=&quot;font-size:12px&quot;&gt;1 · Qualify&lt;/b&gt;&lt;br&gt;category, priority,&lt;br&gt;language, mood,&lt;br&gt;sensitive action;&lt;br&gt;keyword rules win" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;verticalAlign=middle;" vertex="1" parent="pipe">
+<mxGeometry x="12" y="38" width="128" height="92" as="geometry"/>
+</mxCell>
+<mxCell id="s2" value="&lt;b style=&quot;font-size:12px&quot;&gt;2 · Route&lt;/b&gt;&lt;br&gt;category → team&lt;br&gt;refund → Refunds&lt;br&gt;confidence &amp;lt; 0.6&lt;br&gt;→ human triage" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;verticalAlign=middle;" vertex="1" parent="pipe">
+<mxGeometry x="152" y="38" width="128" height="92" as="geometry"/>
+</mxCell>
+<mxCell id="s3" value="&lt;b style=&quot;font-size:12px&quot;&gt;3 · Alert&lt;/b&gt;&lt;br&gt;VIP unhappy,&lt;br&gt;churn risk,&lt;br&gt;cancellation&lt;br&gt;→ Slack" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;verticalAlign=middle;" vertex="1" parent="pipe">
+<mxGeometry x="292" y="38" width="128" height="92" as="geometry"/>
+</mxCell>
+<mxCell id="s4" value="&lt;b style=&quot;font-size:12px&quot;&gt;4 · Draft reply&lt;/b&gt;&lt;br&gt;only from the top&lt;br&gt;3 doc passages,&lt;br&gt;cites its sources" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;verticalAlign=middle;" vertex="1" parent="pipe">
+<mxGeometry x="432" y="38" width="128" height="92" as="geometry"/>
+</mxCell>
+<mxCell id="s5" value="&lt;b style=&quot;font-size:12px&quot;&gt;5 · Review gate&lt;/b&gt;&lt;br&gt;one reason to hold&lt;br&gt;= nothing reaches&lt;br&gt;the customer" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;verticalAlign=middle;" vertex="1" parent="pipe">
+<mxGeometry x="572" y="38" width="128" height="92" as="geometry"/>
+</mxCell>
+<mxCell id="s6" value="&lt;b style=&quot;font-size:12px&quot;&gt;6 · Gap log&lt;/b&gt;&lt;br&gt;no answer in docs&lt;br&gt;→ log the question&lt;br&gt;and its topic" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;verticalAlign=middle;" vertex="1" parent="pipe">
+<mxGeometry x="712" y="38" width="128" height="92" as="geometry"/>
+</mxCell>
+<mxCell id="output" value="⑥ Output security · checkReply() in src/security/outputGuard.ts — any hit = human review" style="swimlane;whiteSpace=wrap;html=1;startSize=26;fillColor=#ffe6cc;strokeColor=#d79b00;swimlaneFillColor=#ffffff;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+<mxGeometry x="20" y="612" width="860" height="120" as="geometry"/>
+</mxCell>
+<mxCell id="o0" value="&lt;b style=&quot;font-size:12px&quot;&gt;Unknown source&lt;/b&gt;&lt;br&gt;cites a doc it was not given" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;verticalAlign=middle;" vertex="1" parent="output">
+<mxGeometry x="10" y="38" width="195" height="68" as="geometry"/>
+</mxCell>
+<mxCell id="o1" value="&lt;b style=&quot;font-size:12px&quot;&gt;Foreign link or email&lt;/b&gt;&lt;br&gt;not present in the docs" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;verticalAlign=middle;" vertex="1" parent="output">
+<mxGeometry x="225" y="38" width="195" height="68" as="geometry"/>
+</mxCell>
+<mxCell id="o2" value="&lt;b style=&quot;font-size:12px&quot;&gt;HTML or script&lt;/b&gt;&lt;br&gt;markup in the reply text" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;verticalAlign=middle;" vertex="1" parent="output">
+<mxGeometry x="440" y="38" width="195" height="68" as="geometry"/>
+</mxCell>
+<mxCell id="o3" value="&lt;b style=&quot;font-size:12px&quot;&gt;Secret or too long&lt;/b&gt;&lt;br&gt;leaked secret, abnormal length" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;verticalAlign=middle;" vertex="1" parent="output">
+<mxGeometry x="655" y="38" width="195" height="68" as="geometry"/>
+</mxCell>
+<mxCell id="outcomes" value="⑦ Outcomes" style="swimlane;whiteSpace=wrap;html=1;startSize=26;fillColor=#d5e8d4;strokeColor=#82b366;swimlaneFillColor=#ffffff;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+<mxGeometry x="20" y="766" width="860" height="150" as="geometry"/>
+</mxCell>
+<mxCell id="sent" value="&lt;b style=&quot;font-size:12px&quot;&gt;✅ Sent to the customer&lt;/b&gt;&lt;br&gt;only when the review gate&lt;br&gt;has zero reasons;&lt;br&gt;posted once, never retried" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;verticalAlign=middle;" vertex="1" parent="outcomes">
+<mxGeometry x="10" y="36" width="195" height="100" as="geometry"/>
+</mxCell>
+<mxCell id="human" value="&lt;b style=&quot;font-size:12px&quot;&gt;🧑 Waiting for a human&lt;/b&gt;&lt;br&gt;review queue + internal note&lt;br&gt;with the draft and sources&lt;br&gt;npm run review" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;verticalAlign=middle;" vertex="1" parent="outcomes">
+<mxGeometry x="225" y="36" width="195" height="100" as="geometry"/>
+</mxCell>
+<mxCell id="slack" value="&lt;b style=&quot;font-size:12px&quot;&gt;🔔 Slack alert&lt;/b&gt;&lt;br&gt;VIP urgent or unhappy,&lt;br&gt;health &amp;lt; 40, cancellation,&lt;br&gt;deletion" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;verticalAlign=middle;" vertex="1" parent="outcomes">
+<mxGeometry x="440" y="36" width="195" height="100" as="geometry"/>
+</mxCell>
+<mxCell id="gaps" value="&lt;b style=&quot;font-size:12px&quot;&gt;📚 Knowledge-gap log&lt;/b&gt;&lt;br&gt;questions the docs&lt;br&gt;could not answer&lt;br&gt;npm run gaps" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=7;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=11;verticalAlign=middle;" vertex="1" parent="outcomes">
+<mxGeometry x="655" y="32" width="195" height="108" as="geometry"/>
+</mxCell>
+<mxCell id="llm" value="④ LLM layer · src/llm/" style="swimlane;whiteSpace=wrap;html=1;startSize=26;fillColor=#e1d5e7;strokeColor=#9673a6;swimlaneFillColor=#ffffff;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+<mxGeometry x="930" y="254" width="450" height="324" as="geometry"/>
+</mxCell>
+<mxCell id="l0" value="&lt;b style=&quot;font-size:12px&quot;&gt;Claude&lt;/b&gt;&lt;br&gt;API or&lt;br&gt;Claude Code" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;verticalAlign=middle;" vertex="1" parent="llm">
+<mxGeometry x="14" y="40" width="94" height="64" as="geometry"/>
+</mxCell>
+<mxCell id="l1" value="&lt;b style=&quot;font-size:12px&quot;&gt;Fallback&lt;/b&gt;&lt;br&gt;second model" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;verticalAlign=middle;" vertex="1" parent="llm">
+<mxGeometry x="124" y="40" width="94" height="64" as="geometry"/>
+</mxCell>
+<mxCell id="l2" value="&lt;b style=&quot;font-size:12px&quot;&gt;Rules&lt;/b&gt;&lt;br&gt;keyword rules,&lt;br&gt;offline" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;verticalAlign=middle;" vertex="1" parent="llm">
+<mxGeometry x="234" y="40" width="94" height="64" as="geometry"/>
+</mxCell>
+<mxCell id="l3" value="&lt;b style=&quot;font-size:12px&quot;&gt;Default&lt;/b&gt;&lt;br&gt;human triage" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;verticalAlign=middle;" vertex="1" parent="llm">
+<mxGeometry x="344" y="40" width="94" height="64" as="geometry"/>
+</mxCell>
+<mxCell id="llmcap" value="fallback chain → when unavailable, refused or the output is unusable" style="text;html=1;whiteSpace=wrap;align=center;verticalAlign=top;fontSize=11;fontColor=#333333;fontStyle=2;" vertex="1" parent="llm">
+<mxGeometry x="14" y="110" width="424" height="18" as="geometry"/>
+</mxCell>
+<mxCell id="llmnotes" value="• No tools: the model returns JSON only, checked with zod (3 tries)&lt;br&gt;• Ticket and doc text wrapped in random-nonce tags&lt;br&gt;• .env keys never in a prompt; team and recipient chosen by code&lt;br&gt;• Keyword safety net: rules win on refunds, cancellations, deletions&lt;br&gt;• Anything a fallback produced goes to human review" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=11;fontColor=#000000;" vertex="1" parent="llm">
+<mxGeometry x="14" y="138" width="424" height="170" as="geometry"/>
+</mxCell>
+<mxCell id="rag" value="⑤ RAG · knowledge base · src/rag/" style="swimlane;whiteSpace=wrap;html=1;startSize=26;fillColor=#d5e8d4;strokeColor=#82b366;swimlaneFillColor=#ffffff;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+<mxGeometry x="930" y="612" width="450" height="304" as="geometry"/>
+</mxCell>
+<mxCell id="docs" value="&lt;b style=&quot;font-size:12px&quot;&gt;Docs&lt;/b&gt;&lt;br&gt;Markdown,&lt;br&gt;Google Drive" style="shape=document;boundedLbl=1;size=0.15;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;verticalAlign=middle;" vertex="1" parent="rag">
+<mxGeometry x="14" y="38" width="94" height="74" as="geometry"/>
+</mxCell>
+<mxCell id="chunk" value="&lt;b style=&quot;font-size:12px&quot;&gt;Chunk&lt;/b&gt;&lt;br&gt;one per ##&lt;br&gt;section" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;verticalAlign=middle;" vertex="1" parent="rag">
+<mxGeometry x="124" y="40" width="94" height="70" as="geometry"/>
+</mxCell>
+<mxCell id="embed" value="&lt;b style=&quot;font-size:12px&quot;&gt;Embed&lt;/b&gt;&lt;br&gt;local hashing,&lt;br&gt;swap in prod" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;verticalAlign=middle;" vertex="1" parent="rag">
+<mxGeometry x="234" y="40" width="94" height="70" as="geometry"/>
+</mxCell>
+<mxCell id="vstore" value="&lt;b style=&quot;font-size:12px&quot;&gt;Vector store&lt;/b&gt;&lt;br&gt;JSON or&lt;br&gt;Supabase" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=7;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;verticalAlign=middle;" vertex="1" parent="rag">
+<mxGeometry x="344" y="34" width="94" height="82" as="geometry"/>
+</mxCell>
+<mxCell id="ragcap" value="indexer.ts: only added, changed or deleted files are re-indexed" style="text;html=1;whiteSpace=wrap;align=center;verticalAlign=top;fontSize=11;fontColor=#333333;fontStyle=2;" vertex="1" parent="rag">
+<mxGeometry x="14" y="126" width="424" height="18" as="geometry"/>
+</mxCell>
+<mxCell id="ragnotes" value="• Top 3 passages with a score ≥ 0.2&lt;br&gt;• Each passage is scanned for injection: a poisoned page&lt;br&gt;   never reaches the model, and the ticket goes to review&lt;br&gt;• No passage → no reply, the question is logged as a gap" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=11;fontColor=#000000;" vertex="1" parent="rag">
+<mxGeometry x="14" y="154" width="424" height="130" as="geometry"/>
+</mxCell>
+<mxCell id="rel" value="⑧ Reliability and fallbacks (all layers) · values in src/config/, set through validated environment variables" style="swimlane;whiteSpace=wrap;html=1;startSize=26;fillColor=#f5f5f5;strokeColor=#666666;swimlaneFillColor=#ffffff;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+<mxGeometry x="20" y="950" width="1360" height="166" as="geometry"/>
+</mxCell>
+<mxCell id="r0" value="&lt;b style=&quot;font-size:12px&quot;&gt;Principle&lt;/b&gt;&lt;br&gt;In doubt or on failure&lt;br&gt;→ a human.&lt;br&gt;Never lost, never&lt;br&gt;answered twice.&lt;br&gt;A failed step doesn't&lt;br&gt;stop the others." style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=11;verticalAlign=top;spacingTop=6;" vertex="1" parent="rel">
+<mxGeometry x="20" y="36" width="180" height="116" as="geometry"/>
+</mxCell>
+<mxCell id="r1" value="&lt;b style=&quot;font-size:12px&quot;&gt;Retries · Claude&lt;/b&gt;&lt;br&gt;SDK retries network,&lt;br&gt;408, 429, 5xx ×2.&lt;br&gt;Bad or cut-off JSON:&lt;br&gt;asked again up to 3×.&lt;br&gt;Refusals never retried." style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=11;verticalAlign=top;spacingTop=6;" vertex="1" parent="rel">
+<mxGeometry x="210" y="36" width="180" height="116" as="geometry"/>
+</mxCell>
+<mxCell id="r2" value="&lt;b style=&quot;font-size:12px&quot;&gt;Retries · CRM, Slack&lt;/b&gt;&lt;br&gt;GET retried on errors,&lt;br&gt;timeouts, 429, 5xx.&lt;br&gt;POST/PUT only on 429:&lt;br&gt;no double reply.&lt;br&gt;Retry-After ≤ 30 s." style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=11;verticalAlign=top;spacingTop=6;" vertex="1" parent="rel">
+<mxGeometry x="400" y="36" width="180" height="116" as="geometry"/>
+</mxCell>
+<mxCell id="r3" value="&lt;b style=&quot;font-size:12px&quot;&gt;Timeouts&lt;/b&gt;&lt;br&gt;45 s per Claude call&lt;br&gt;60 s qualify · 120 s reply&lt;br&gt;3 min per ticket&lt;br&gt;15 s per CRM call&lt;br&gt;5 s for Slack" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=11;verticalAlign=top;spacingTop=6;" vertex="1" parent="rel">
+<mxGeometry x="590" y="36" width="180" height="116" as="geometry"/>
+</mxCell>
+<mxCell id="r4" value="&lt;b style=&quot;font-size:12px&quot;&gt;Validated at the edge&lt;/b&gt;&lt;br&gt;env checked at start-up;&lt;br&gt;CRM answers and model&lt;br&gt;output checked with zod" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=11;verticalAlign=top;spacingTop=6;" vertex="1" parent="rel">
+<mxGeometry x="780" y="36" width="180" height="116" as="geometry"/>
+</mxCell>
+<mxCell id="r5" value="&lt;b style=&quot;font-size:12px&quot;&gt;Local state&lt;/b&gt;&lt;br&gt;JSON files in DATA_DIR:&lt;br&gt;lock + atomic write, so&lt;br&gt;worker and review can&lt;br&gt;run at the same time" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=11;verticalAlign=top;spacingTop=6;" vertex="1" parent="rel">
+<mxGeometry x="970" y="36" width="180" height="116" as="geometry"/>
+</mxCell>
+<mxCell id="r6" value="&lt;b style=&quot;font-size:12px&quot;&gt;Sandbox&lt;/b&gt;&lt;br&gt;npm run worker:sandboxed&lt;br&gt;Node --permission:&lt;br&gt;writes DATA_DIR only,&lt;br&gt;no child process, no eval" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=11;verticalAlign=top;spacingTop=6;" vertex="1" parent="rel">
+<mxGeometry x="1160" y="36" width="180" height="116" as="geometry"/>
+</mxCell>
+<mxCell id="e0" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;html=1;fontSize=11;endArrow=classic;startArrow=none;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s1" target="s2">
+<mxGeometry relative="1" as="geometry">
+</mxGeometry>
+</mxCell>
+<mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;html=1;fontSize=11;endArrow=classic;startArrow=none;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s2" target="s3">
+<mxGeometry relative="1" as="geometry">
+</mxGeometry>
+</mxCell>
+<mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;html=1;fontSize=11;endArrow=classic;startArrow=none;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s3" target="s4">
+<mxGeometry relative="1" as="geometry">
+</mxGeometry>
+</mxCell>
+<mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;html=1;fontSize=11;endArrow=classic;startArrow=none;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s4" target="s5">
+<mxGeometry relative="1" as="geometry">
+</mxGeometry>
+</mxCell>
+<mxCell id="e4" value="no answer" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;html=1;fontSize=11;endArrow=classic;startArrow=none;exitX=0.844;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="s4" target="s6">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="560" y="558"/>
+<mxPoint x="796" y="558"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;html=1;fontSize=11;endArrow=classic;startArrow=none;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="l0" target="l1">
+<mxGeometry relative="1" as="geometry">
+</mxGeometry>
+</mxCell>
+<mxCell id="e6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;html=1;fontSize=11;endArrow=classic;startArrow=none;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="l1" target="l2">
+<mxGeometry relative="1" as="geometry">
+</mxGeometry>
+</mxCell>
+<mxCell id="e7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;html=1;fontSize=11;endArrow=classic;startArrow=none;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="l2" target="l3">
+<mxGeometry relative="1" as="geometry">
+</mxGeometry>
+</mxCell>
+<mxCell id="e8" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;html=1;fontSize=11;endArrow=classic;startArrow=none;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="docs" target="chunk">
+<mxGeometry relative="1" as="geometry">
+</mxGeometry>
+</mxCell>
+<mxCell id="e9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;html=1;fontSize=11;endArrow=classic;startArrow=none;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="chunk" target="embed">
+<mxGeometry relative="1" as="geometry">
+</mxGeometry>
+</mxCell>
+<mxCell id="e10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;html=1;fontSize=11;endArrow=classic;startArrow=none;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="embed" target="vstore">
+<mxGeometry relative="1" as="geometry">
+</mxGeometry>
+</mxCell>
+<mxCell id="e11" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;html=1;fontSize=11;endArrow=classic;startArrow=none;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="zendesk" target="worker">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="245" y="144"/>
+<mxPoint x="245" y="168"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;html=1;fontSize=11;endArrow=classic;startArrow=none;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="hubspot" target="worker">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="245" y="192"/>
+<mxPoint x="245" y="168"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e13" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;html=1;fontSize=11;endArrow=classic;startArrow=none;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.442;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="worker" target="input">
+<mxGeometry relative="1" as="geometry">
+</mxGeometry>
+</mxCell>
+<mxCell id="e14" value="same rules" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;html=1;fontSize=11;endArrow=classic;startArrow=none;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.82;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="n8n" target="input">
+<mxGeometry relative="1" as="geometry">
+</mxGeometry>
+</mxCell>
+<mxCell id="e15" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;html=1;fontSize=11;endArrow=classic;startArrow=none;exitX=0.088;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="input" target="s1">
+<mxGeometry relative="1" as="geometry">
+</mxGeometry>
+</mxCell>
+<mxCell id="e16" value="classify&lt;br&gt;write" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;html=1;fontSize=11;endArrow=classic;startArrow=classic;exitX=1;exitY=0.482;exitDx=0;exitDy=0;entryX=0;entryY=0.728;entryDx=0;entryDy=0;" edge="1" parent="1" source="pipe" target="llm">
+<mxGeometry relative="1" as="geometry">
+<mxPoint y="-24" as="offset"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="e17" value="retrieve" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;html=1;fontSize=11;endArrow=classic;startArrow=classic;exitX=1;exitY=0.835;exitDx=0;exitDy=0;entryX=0;entryY=0.125;entryDx=0;entryDy=0;" edge="1" parent="1" source="pipe" target="rag">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="905" y="550"/>
+<mxPoint x="905" y="650"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e18" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;html=1;fontSize=11;endArrow=classic;startArrow=none;exitX=0.141;exitY=1;exitDx=0;exitDy=0;entryX=0.523;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="s4" target="output">
+<mxGeometry relative="1" as="geometry">
+</mxGeometry>
+</mxCell>
+<mxCell id="e19" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;html=1;fontSize=11;endArrow=classic;startArrow=none;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="output" target="outcomes">
+<mxGeometry relative="1" as="geometry">
+</mxGeometry>
+</mxCell>
+</root>
+</mxGraphModel>
+</diagram>
+</mxfile>
